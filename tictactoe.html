@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tic Tac Toe | Human vs Human/AI</title>
+    <style>
+        :root {
+            --primary-color: #4a6ee0;
+            --secondary-color: #e74c3c;
+            --dark-color: #2c3e50;
+            --light-color: #ecf0f1;
+            --highlight-color: #f1c40f;
+            --border-radius: 10px;
+            --box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            --transition: all 0.3s ease;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: #f5f7fa;
+            color: var(--dark-color);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 500px;
+            background-color: white;
+            border-radius: var(--border-radius);
+            box-shadow: var(--box-shadow);
+            padding: 20px;
+            text-align: center;
+        }
+
+        h1 {
+            color: var(--primary-color);
+            margin-bottom: 20px;
+            font-size: 2rem;
+        }
+
+        .game-mode-selector {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .mode-options {
+            display: flex;
+            border-radius: var(--border-radius);
+            background-color: var(--light-color);
+            padding: 4px;
+            width: 100%;
+        }
+
+        .mode-btn {
+            flex: 1;
+            padding: 10px;
+            border: none;
+            border-radius: calc(var(--border-radius) - 4px);
+            background: none;
+            cursor: pointer;
+            font-weight: bold;
+            transition: var(--transition);
+        }
+
+        .mode-btn.active {
+            background-color: white;
+            box-shadow: var(--box-shadow);
+        }
+
+        .game-controls {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+        }
+
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: var(--border-radius);
+            background-color: var(--primary-color);
+            color: white;
+            cursor: pointer;
+            transition: var(--transition);
+            font-weight: bold;
+            box-shadow: var(--box-shadow);
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+        }
+
+        .btn-secondary {
+            background-color: var(--secondary-color);
+        }
+
+        .btn-toggle {
+            background-color: var(--dark-color);
+        }
+
+        .game-info {
+            margin-bottom: 20px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            min-height: 24px;
+        }
+
+        .game-board {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            grid-template-rows: repeat(3, 1fr);
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .cell {
+            aspect-ratio: 1;
+            background-color: white;
+            border: 2px solid var(--light-color);
+            border-radius: var(--border-radius);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 3rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: var(--transition);
+            box-shadow: var(--box-shadow);
+        }
+
+        .cell:hover {
+            background-color: #f8f9fa;
+        }
+
+        .cell.x {
+            color: var(--primary-color);
+        }
+
+        .cell.o {
+            color: var(--secondary-color);
+        }
+
+        .cell.winner {
+            background-color: var(--highlight-color);
+            animation: pulse 0.5s infinite alternate;
+        }
+
+        @keyframes pulse {
+            from { transform: scale(1); }
+            to { transform: scale(1.05); }
+        }
+
+        .scores {
+            display: flex;
+            justify-content: space-around;
+            margin-top: 20px;
+        }
+
+        .score {
+            padding: 10px 20px;
+            border-radius: var(--border-radius);
+            font-weight: bold;
+        }
+
+        .score-x {
+            background-color: rgba(74, 110, 224, 0.1);
+            color: var(--primary-color);
+        }
+
+        .score-o {
+            background-color: rgba(231, 76, 60, 0.1);
+            color: var(--secondary-color);
+        }
+
+        .score-tie {
+            background-color: rgba(44, 62, 80, 0.1);
+            color: var(--dark-color);
+        }
+
+        .difficulty-selector {
+            margin-top: 15px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            align-items: center;
+        }
+
+        select {
+            padding: 8px 15px;
+            border-radius: var(--border-radius);
+            border: 1px solid var(--light-color);
+            font-size: 1rem;
+        }
+
+        .hidden {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Tic Tac Toe</h1>
+        
+        <div class="game-mode-selector">
+            <div class="mode-options">
+                <button class="mode-btn active" data-mode="human">Human vs Human</button>
+                <button class="mode-btn" data-mode="ai">Human vs AI</button>
+            </div>
+            <div class="game-controls">
+                <button class="btn" id="newGameBtn">New Game</button>
+            </div>
+        </div>
+
+        <div class="difficulty-selector hidden" id="difficultySelector">
+            <label for="difficulty">AI Difficulty:</label>
+            <select id="difficulty">
+                <option value="easy">Easy</option>
+                <option value="medium" selected>Medium</option>
+                <option value="hard">Hard</option>
+            </select>
+        </div>
+
+        <div class="game-info" id="gameInfo">Player X's turn</div>
+        
+        <div class="game-board" id="gameBoard">
+            <div class="cell" data-index="0"></div>
+            <div class="cell" data-index="1"></div>
+            <div class="cell" data-index="2"></div>
+            <div class="cell" data-index="3"></div>
+            <div class="cell" data-index="4"></div>
+            <div class="cell" data-index="5"></div>
+            <div class="cell" data-index="6"></div>
+            <div class="cell" data-index="7"></div>
+            <div class="cell" data-index="8"></div>
+        </div>
+        
+        <div class="scores">
+            <div class="score score-x">X: <span id="xScore">0</span></div>
+            <div class="score score-tie">Tie: <span id="tieScore">0</span></div>
+            <div class="score score-o">O: <span id="oScore">0</span></div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const gameBoard = document.getElementById('gameBoard');
+            const gameInfo = document.getElementById('gameInfo');
+            const newGameBtn = document.getElementById('newGameBtn');
+            const toggleModeBtn = document.getElementById('toggleModeBtn');
+            const difficultySelector = document.getElementById('difficultySelector');
+            const difficultySelect = document.getElementById('difficulty');
+            const xScoreElement = document.getElementById('xScore');
+            const oScoreElement = document.getElementById('oScore');
+            const tieScoreElement = document.getElementById('tieScore');
+
+            let board = ['', '', '', '', '', '', '', '', ''];
+            let currentPlayer = 'X';
+            let gameActive = true;
+            let isVsAI = false;
+            let scores = { x: 0, o: 0, tie: 0 };
+            let aiDifficulty = 'medium';
+
+            // Initialize game
+            initGame();
+
+            function initGame() {
+                board = ['', '', '', '', '', '', '', '', ''];
+                currentPlayer = 'X';
+                gameActive = true;
+                
+                updateGameInfo();
+                updateBoard();
+                updateScores();
+            }
+
+            function updateBoard() {
+                const cells = gameBoard.querySelectorAll('.cell');
+                cells.forEach((cell, index) => {
+                    cell.textContent = board[index];
+                    cell.classList.remove('winner');
+                    
+                    if (board[index] === 'X') {
+                        cell.classList.add('x');
+                        cell.classList.remove('o');
+                    } else if (board[index] === 'O') {
+                        cell.classList.add('o');
+                        cell.classList.remove('x');
+                    } else {
+                        cell.classList.remove('x', 'o');
+                    }
+                });
+            }
+
+            function updateGameInfo() {
+                if (!gameActive) return;
+                
+                if (isVsAI && currentPlayer === 'O') {
+                    gameInfo.textContent = 'AI is thinking...';
+                } else {
+                    gameInfo.textContent = `Player ${currentPlayer}'s turn`;
+                }
+            }
+
+            function handleCellClick(e) {
+                const index = e.target.dataset.index;
+                
+                if (board[index] !== '' || !gameActive) return;
+                
+                board[index] = currentPlayer;
+                updateBoard();
+                
+                if (checkWin()) {
+                    handleWin();
+                    return;
+                }
+                
+                if (checkDraw()) {
+                    handleDraw();
+                    return;
+                }
+                
+                switchPlayer();
+                updateGameInfo();
+                
+                // If playing against AI and it's AI's turn
+                if (isVsAI && currentPlayer === 'O' && gameActive) {
+                    setTimeout(makeAiMove, 500); // Small delay for better UX
+                }
+            }
+
+            function switchPlayer() {
+                currentPlayer = currentPlayer === 'X' ? 'O' : 'X';
+            }
+
+            function checkWin() {
+                const winningConditions = [
+                    [0, 1, 2], [3, 4, 5], [6, 7, 8], // rows
+                    [0, 3, 6], [1, 4, 7], [2, 5, 8], // columns
+                    [0, 4, 8], [2, 4, 6]             // diagonals
+                ];
+
+                for (let condition of winningConditions) {
+                    const [a, b, c] = condition;
+                    
+                    if (board[a] && board[a] === board[b] && board[a] === board[c]) {
+                        // Highlight winning cells
+                        condition.forEach(index => {
+                            gameBoard.querySelector(`[data-index="${index}"]`).classList.add('winner');
+                        });
+                        
+                        return true;
+                    }
+                }
+                
+                return false;
+            }
+
+            function checkDraw() {
+                return board.every(cell => cell !== '');
+            }
+
+            function handleWin() {
+                gameActive = false;
+                scores[currentPlayer.toLowerCase()]++;
+                updateScores();
+                gameInfo.textContent = `Player ${currentPlayer} wins!`;
+            }
+
+            function handleDraw() {
+                gameActive = false;
+                scores.tie++;
+                updateScores();
+                gameInfo.textContent = "Game ended in a tie!";
+            }
+
+            function updateScores() {
+                xScoreElement.textContent = scores.x;
+                oScoreElement.textContent = scores.o;
+                tieScoreElement.textContent = scores.tie;
+            }
+
+            function makeAiMove() {
+                if (!gameActive) return;
+                
+                let move;
+                
+                switch (aiDifficulty) {
+                    case 'easy':
+                        move = getRandomMove();
+                        break;
+                    case 'medium':
+                        // 50% chance to make optimal move, 50% random
+                        move = Math.random() < 0.5 ? getOptimalMove() : getRandomMove();
+                        break;
+                    case 'hard':
+                        move = getOptimalMove();
+                        break;
+                    default:
+                        move = getRandomMove();
+                }
+                
+                board[move] = currentPlayer;
+                updateBoard();
+                
+                if (checkWin()) {
+                    handleWin();
+                    return;
+                }
+                
+                if (checkDraw()) {
+                    handleDraw();
+                    return;
+                }
+                
+                switchPlayer();
+                updateGameInfo();
+            }
+
+            function getRandomMove() {
+                const availableMoves = board
+                    .map((cell, index) => cell === '' ? index : -1)
+                    .filter(index => index !== -1);
+                
+                const randomIndex = Math.floor(Math.random() * availableMoves.length);
+                return availableMoves[randomIndex];
+            }
+
+            function getOptimalMove() {
+                // Check for winning move
+                const aiWinningMove = findWinningMove('O');
+                if (aiWinningMove !== -1) return aiWinningMove;
+                
+                // Block player's winning move
+                const blockPlayerMove = findWinningMove('X');
+                if (blockPlayerMove !== -1) return blockPlayerMove;
+                
+                // Try to take center
+                if (board[4] === '') return 4;
+                
+                // Try to take corner
+                const corners = [0, 2, 6, 8];
+                const availableCorners = corners.filter(index => board[index] === '');
+                if (availableCorners.length > 0) {
+                    return availableCorners[Math.floor(Math.random() * availableCorners.length)];
+                }
+                
+                // Take any available edge
+                const edges = [1, 3, 5, 7];
+                const availableEdges = edges.filter(index => board[index] === '');
+                if (availableEdges.length > 0) {
+                    return availableEdges[Math.floor(Math.random() * availableEdges.length)];
+                }
+                
+                return getRandomMove();
+            }
+
+            function findWinningMove(player) {
+                const winningConditions = [
+                    [0, 1, 2], [3, 4, 5], [6, 7, 8], // rows
+                    [0, 3, 6], [1, 4, 7], [2, 5, 8], // columns
+                    [0, 4, 8], [2, 4, 6]             // diagonals
+                ];
+
+                for (let condition of winningConditions) {
+                    const [a, b, c] = condition;
+                    
+                    // Check if two cells are taken by player and third is empty
+                    if (board[a] === player && board[b] === player && board[c] === '') {
+                        return c;
+                    }
+                    if (board[a] === player && board[c] === player && board[b] === '') {
+                        return b;
+                    }
+                    if (board[b] === player && board[c] === player && board[a] === '') {
+                        return a;
+                    }
+                }
+                
+                return -1;
+            }
+
+            function toggleGameMode() {
+                isVsAI = !isVsAI;
+                
+                if (isVsAI) {
+                    toggleModeBtn.textContent = 'Human vs AI';
+                    difficultySelector.classList.remove('hidden');
+                    aiDifficulty = difficultySelect.value;
+                } else {
+                    toggleModeBtn.textContent = 'Human vs Human';
+                    difficultySelector.classList.add('hidden');
+                }
+                
+                initGame();
+            }
+
+            // Event listeners
+            gameBoard.querySelectorAll('.cell').forEach(cell => {
+                cell.addEventListener('click', handleCellClick);
+            });
+
+            newGameBtn.addEventListener('click', initGame);
+            
+            // Mode selection
+            document.querySelectorAll('.mode-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+                    this.classList.add('active');
+                    isVsAI = this.dataset.mode === 'ai';
+                    
+                    if (isVsAI) {
+                        difficultySelector.classList.remove('hidden');
+                        aiDifficulty = difficultySelect.value;
+                    } else {
+                        difficultySelector.classList.add('hidden');
+                    }
+                    
+                    initGame();
+                });
+            });
+            
+            difficultySelect.addEventListener('change', (e) => {
+                aiDifficulty = e.target.value;
+                initGame();
+            });
+        });
+    </script>
+</body>
+</html>
+
